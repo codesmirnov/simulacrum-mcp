@@ -17,6 +17,11 @@ from .tools.probability import ProbabilityAnalyzer
 from .tools.chaos import ChaosAnalyzer
 from .tools.comparison import ScenarioComparator
 from .tools.vector_analysis import VectorAnalyzer
+from .tools.monte_carlo import MonteCarloSimulator
+from .tools.optimization import Optimizer
+from .tools.causal import CausalAnalyzer
+from .tools.network import NetworkAnalyzer
+from .tools.sensitivity import SensitivityAnalyzer
 from .tools.format_help import FormatHelpProvider
 from .validation.errors import ValidationError
 
@@ -37,6 +42,11 @@ probability_analyzer = ProbabilityAnalyzer()
 chaos_analyzer = ChaosAnalyzer()
 scenario_comparator = ScenarioComparator()
 vector_analyzer = VectorAnalyzer()
+monte_carlo_simulator = MonteCarloSimulator()
+optimizer = Optimizer()
+causal_analyzer = CausalAnalyzer()
+network_analyzer = NetworkAnalyzer()
+sensitivity_analyzer = SensitivityAnalyzer()
 format_help_provider = FormatHelpProvider()
 
 
@@ -151,7 +161,8 @@ async def get_tool_formats(tool_name: str = None) -> str:
         tool_name: Name of specific tool to get formats for, or None for all tools.
                   Available tools: simulate_dynamics, compare_scenarios, analyze_feedback_loops,
                   simulate_belief_dynamics, analyze_game_theory_dynamics, analyze_probability,
-                  analyze_chaos, vector_addition, multidimensional_vector_analysis
+                  analyze_chaos, vector_addition, multidimensional_vector_analysis, simulate_monte_carlo,
+                  optimize, analyze_causal_graph, analyze_network, analyze_sensitivity
 
     Returns:
         Detailed format specifications with examples and field descriptions
@@ -393,6 +404,150 @@ async def multidimensional_vector_analysis(vectors: list, strengths: list, norma
     except Exception as e:
         logger.error(f"Multidimensional analysis failed: {str(e)}")
         return f"Multidimensional Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('multidimensional_vector_analysis') for correct input format."
+
+
+@app.tool()
+async def optimize(optimization_request: Dict[str, Any]) -> str:
+    """
+    Execute mathematical optimization for decision analysis.
+
+    Performs linear programming, nonlinear optimization, and multi-objective
+    optimization with support for various constraint types and algorithms.
+
+    Args:
+        optimization_request: Dictionary containing optimization parameters with:
+            - objective: Objective function or expression to minimize/maximize
+            - variables: Variable definitions with bounds
+            - constraints: List of constraint definitions (equality/inequality)
+            - optimization_type: "linear", "nonlinear", or "multi_objective"
+            - method: Optimization algorithm (optional, default: "SLSQP")
+            - initial_guess: Starting point for nonlinear optimization
+
+    Returns:
+        Optimization results including optimal values and convergence information
+    """
+    try:
+        result = optimizer.optimize(optimization_request)
+        return f"Optimization completed successfully.\n\n{_format_dict_result(result)}"
+    except ValidationError as e:
+        return _get_enhanced_error_message("optimize", e)
+    except Exception as e:
+        logger.error(f"Optimization failed: {str(e)}")
+        return f"Optimization Error: {str(e)}\n\nTip: Use get_tool_formats('optimize') for correct input format."
+
+
+@app.tool()
+async def analyze_causal_graph(causal_request: Dict[str, Any]) -> str:
+    """
+    Analyze causal relationships and perform counterfactual reasoning.
+
+    Implements Pearl's causal framework with interventions (do-operator),
+    d-separation analysis, and causal effect identification.
+
+    Args:
+        causal_request: Dictionary containing causal analysis parameters with:
+            - nodes: List of node names in the causal graph
+            - edges: List of directed edges (from, to) pairs
+            - interventions: Optional interventions to simulate
+            - queries: Optional causal queries to analyze
+
+    Returns:
+        Causal analysis results including graph structure and intervention effects
+    """
+    try:
+        result = causal_analyzer.analyze_causal_graph(causal_request)
+        return f"Causal analysis completed successfully.\n\n{_format_dict_result(result)}"
+    except ValidationError as e:
+        return _get_enhanced_error_message("analyze_causal_graph", e)
+    except Exception as e:
+        logger.error(f"Causal analysis failed: {str(e)}")
+        return f"Causal Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_causal_graph') for correct input format."
+
+
+@app.tool()
+async def analyze_network(network_request: Dict[str, Any]) -> str:
+    """
+    Analyze network structure and connectivity patterns.
+
+    Performs centrality analysis, community detection, path analysis,
+    and vulnerability assessment for network graphs.
+
+    Args:
+        network_request: Dictionary containing network analysis parameters with:
+            - nodes: List of node identifiers
+            - edges: List of (source, target) or (source, target, weight) tuples
+            - analysis_types: List of analysis types ("centrality", "communities", "paths", "vulnerability")
+            - directed: Whether the graph is directed (default: False)
+
+    Returns:
+        Network analysis results including centrality measures and community structure
+    """
+    try:
+        result = network_analyzer.analyze_network(network_request)
+        return f"Network analysis completed successfully.\n\n{_format_dict_result(result)}"
+    except ValidationError as e:
+        return _get_enhanced_error_message("analyze_network", e)
+    except Exception as e:
+        logger.error(f"Network analysis failed: {str(e)}")
+        return f"Network Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_network') for correct input format."
+
+
+@app.tool()
+async def analyze_sensitivity(sensitivity_request: Dict[str, Any]) -> str:
+    """
+    Perform sensitivity analysis to understand parameter importance.
+
+    Analyzes how model outputs depend on input parameters using various methods
+    including Sobol indices, Morris screening, and correlation analysis.
+
+    Args:
+        sensitivity_request: Dictionary containing sensitivity analysis parameters with:
+            - model: Function or expression to analyze
+            - parameters: Dict mapping parameter names to their ranges/distributions
+            - method: Analysis method ("sobol", "morris", "correlation", "tornado")
+            - n_samples: Number of samples for Monte Carlo analysis
+            - output_variable: Specific output to analyze
+
+    Returns:
+        Sensitivity analysis results including parameter rankings and importance measures
+    """
+    try:
+        result = sensitivity_analyzer.analyze_sensitivity(sensitivity_request)
+        return f"Sensitivity analysis completed successfully.\n\n{_format_dict_result(result)}"
+    except ValidationError as e:
+        return _get_enhanced_error_message("analyze_sensitivity", e)
+    except Exception as e:
+        logger.error(f"Sensitivity analysis failed: {str(e)}")
+        return f"Sensitivity Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_sensitivity') for correct input format."
+
+
+@app.tool()
+async def simulate_monte_carlo(simulation_request: Dict[str, Any]) -> str:
+    """
+    Execute Monte Carlo simulation for uncertainty analysis.
+
+    Performs stochastic modeling by running thousands of simulations with random
+    parameter values drawn from specified probability distributions.
+
+    Args:
+        simulation_request: Dictionary containing simulation parameters with:
+            - model: Function or string expression to evaluate
+            - parameter_distributions: Dict mapping parameter names to distribution specs
+            - n_iterations: Number of simulation runs (default: 10000)
+            - output_variables: List of variables to track (optional)
+            - confidence_levels: List of confidence levels for intervals (default: [0.95])
+
+    Returns:
+        Simulation results including statistical analysis and risk metrics
+    """
+    try:
+        result = monte_carlo_simulator.simulate_monte_carlo(simulation_request)
+        return f"Monte Carlo simulation completed successfully.\n\n{_format_dict_result(result)}"
+    except ValidationError as e:
+        return _get_enhanced_error_message("simulate_monte_carlo", e)
+    except Exception as e:
+        logger.error(f"Monte Carlo simulation failed: {str(e)}")
+        return f"Monte Carlo Simulation Error: {str(e)}\n\nTip: Use get_tool_formats('simulate_monte_carlo') for correct input format."
 
 
 if __name__ == "__main__":

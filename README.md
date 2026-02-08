@@ -28,6 +28,13 @@
 - **Chaos Detection** - Identify black swan events and early warning signals
 - **Conceptual Vector Analysis** - Analyze complex relationships and conflicts in multi-dimensional spaces
 
+### Advanced Analysis Tools
+- **Monte Carlo Simulation** - Stochastic modeling with uncertainty quantification and risk analysis
+- **Mathematical Optimization** - Linear/nonlinear programming with constraint support
+- **Causal Graph Analysis** - Counterfactual reasoning with Pearl's do-operator and d-separation
+- **Network Analysis** - Graph theory with centrality measures and community detection
+- **Sensitivity Analysis** - Parameter importance ranking with Sobol indices and Morris screening
+
 ### Technical Excellence
 - **100% Test Coverage** - Comprehensive testing with pytest and hypothesis
 - **MCP Integration** - Seamless Cursor AI integration via Model Context Protocol
@@ -183,6 +190,56 @@ strengths = [
 result = analyzer.multidimensional_vector_analysis(vectors, strengths)
 print(f"Total system magnitude: {result['total_magnitude']:.4f}")
 print(f"Top dimensions: {', '.join([d['dimension'] for d in result['top_dimensions']])}")
+```
+
+### Monte Carlo Simulation
+
+```python
+from simulacrum import MonteCarloSimulator
+
+simulator = MonteCarloSimulator()
+
+# Model with uncertainty
+def profit_model(price, cost, demand):
+    return (price - cost) * demand
+
+simulation = {
+    "model": profit_model,
+    "parameter_distributions": {
+        "price": {"type": "normal", "params": {"mean": 100, "std": 10}},
+        "cost": {"type": "uniform", "params": {"low": 60, "high": 80}},
+        "demand": {"type": "triangular", "params": {"low": 50, "mode": 100, "high": 200}}
+    },
+    "n_iterations": 5000,
+    "confidence_levels": [0.95, 0.99]
+}
+
+result = simulator.simulate_monte_carlo(simulation)
+print(f"Expected profit: ${result['statistics']['output']['mean']:.0f}")
+print(f"95% VaR: ${result['statistics']['output']['risk_metrics']['var_95']:.0f}")
+```
+
+### Causal Analysis
+
+```python
+from simulacrum import CausalAnalyzer
+
+analyzer = CausalAnalyzer()
+
+# Define causal graph
+causal_graph = {
+    "nodes": ["Smoking", "Cancer", "Age"],
+    "edges": [("Smoking", "Cancer"), ("Age", "Cancer"), ("Age", "Smoking")],
+    "queries": [{
+        "type": "causal_effect",
+        "cause": "Smoking",
+        "effect": "Cancer"
+    }]
+}
+
+result = analyzer.analyze_causal_graph(causal_graph)
+effect = result["queries"][0]
+print(f"Causal effect identifiable: {effect['identifiable']}")
 ```
 
 ## 🧪 Testing

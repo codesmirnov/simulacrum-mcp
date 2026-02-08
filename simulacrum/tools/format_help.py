@@ -499,5 +499,188 @@ class FormatHelpProvider:
                         }
                     }
                 ]
+            },
+            "simulate_monte_carlo": {
+                "description": "Execute Monte Carlo simulation for uncertainty analysis and risk assessment",
+                "input_format": {
+                    "simulation_request": {
+                        "type": "dict",
+                        "required": True,
+                        "fields": {
+                            "model": {
+                                "type": "function|string",
+                                "required": True,
+                                "description": "Model function or mathematical expression to evaluate"
+                            },
+                            "parameter_distributions": {
+                                "type": "dict",
+                                "required": True,
+                                "description": "Parameter names mapped to distribution specifications",
+                                "item_format": {
+                                    "type": {
+                                        "type": "string",
+                                        "required": True,
+                                        "description": "Distribution type",
+                                        "options": ["normal", "uniform", "triangular", "beta", "gamma", "exponential", "lognormal"]
+                                    },
+                                    "params": {
+                                        "type": "dict",
+                                        "required": True,
+                                        "description": "Distribution parameters (depend on type)"
+                                    }
+                                }
+                            },
+                            "n_iterations": {
+                                "type": "integer",
+                                "required": False,
+                                "description": "Number of simulation runs",
+                                "default": 10000,
+                                "min": 100,
+                                "max": 100000
+                            },
+                            "output_variables": {
+                                "type": "list",
+                                "required": False,
+                                "description": "Variables to track from model output",
+                                "default": "all outputs"
+                            },
+                            "confidence_levels": {
+                                "type": "list",
+                                "required": False,
+                                "description": "Confidence levels for intervals",
+                                "default": [0.95],
+                                "item_format": {
+                                    "type": "number",
+                                    "description": "Confidence level (0-1)"
+                                }
+                            }
+                        }
+                    }
+                },
+                "examples": [
+                    {
+                        "description": "Project cost estimation with uncertainty",
+                        "data": {
+                            "model": "labor_cost + material_cost + contingency",
+                            "parameter_distributions": {
+                                "labor_cost": {"type": "normal", "params": {"mean": 50000, "std": 5000}},
+                                "material_cost": {"type": "triangular", "params": {"low": 20000, "mode": 25000, "high": 35000}},
+                                "contingency": {"type": "uniform", "params": {"low": 5000, "high": 15000}}
+                            },
+                            "n_iterations": 5000,
+                            "confidence_levels": [0.90, 0.95, 0.99]
+                        }
+                    },
+                    {
+                        "description": "Investment portfolio simulation",
+                        "data": {
+                            "model": "initial_investment * (1 + return_rate)**years - inflation_adjustment",
+                            "parameter_distributions": {
+                                "initial_investment": {"type": "uniform", "params": {"low": 10000, "high": 50000}},
+                                "return_rate": {"type": "normal", "params": {"mean": 0.08, "std": 0.02}},
+                                "years": {"type": "uniform", "params": {"low": 5, "high": 15}},
+                                "inflation_adjustment": {"type": "normal", "params": {"mean": 0.02, "std": 0.005}}
+                            },
+                            "n_iterations": 10000
+                        }
+                    }
+                ]
+            },
+            "optimize": {
+                "description": "Execute mathematical optimization for decision analysis and resource allocation",
+                "input_format": {
+                    "optimization_request": {
+                        "type": "dict",
+                        "required": True,
+                        "fields": {
+                            "objective": {
+                                "type": "function|string",
+                                "required": True,
+                                "description": "Objective function or expression to minimize"
+                            },
+                            "variables": {
+                                "type": "list",
+                                "required": True,
+                                "description": "List of decision variables with bounds",
+                                "item_format": {
+                                    "name": {"type": "string", "description": "Variable name"},
+                                    "lower_bound": {"type": "number", "description": "Lower bound (optional)"},
+                                    "upper_bound": {"type": "number", "description": "Upper bound (optional)"}
+                                }
+                            },
+                            "constraints": {
+                                "type": "list",
+                                "required": False,
+                                "description": "List of optimization constraints",
+                                "item_format": {
+                                    "type": {"type": "string", "required": True, "options": ["eq", "ineq"]},
+                                    "expression": {"type": "string", "required": True, "description": "Constraint expression"}
+                                }
+                            },
+                            "optimization_type": {
+                                "type": "string",
+                                "required": False,
+                                "description": "Type of optimization",
+                                "default": "nonlinear",
+                                "options": ["linear", "nonlinear", "multi_objective"]
+                            },
+                            "method": {
+                                "type": "string",
+                                "required": False,
+                                "description": "Optimization algorithm",
+                                "default": "SLSQP",
+                                "options": ["SLSQP", "COBYLA", "L-BFGS-B", "TNC"]
+                            },
+                            "initial_guess": {
+                                "type": "list",
+                                "required": False,
+                                "description": "Initial solution guess for nonlinear optimization",
+                                "item_format": {"type": "number"}
+                            }
+                        }
+                    }
+                },
+                "examples": [
+                    {
+                        "description": "Resource allocation optimization",
+                        "data": {
+                            "objective": "2*x0 + 3*x1",
+                            "variables": [
+                                {"name": "x", "lower_bound": 0, "upper_bound": None},
+                                {"name": "y", "lower_bound": 0, "upper_bound": None}
+                            ],
+                            "constraints": [
+                                {"type": "ineq", "expression": "-(x0 + x1) + 100"}
+                            ],
+                            "optimization_type": "linear"
+                        }
+                    },
+                    {
+                        "description": "Nonlinear portfolio optimization",
+                        "data": {
+                            "objective": "-(0.1*x0 + 0.2*x1) + 0.05*(x0**2 + x1**2)",
+                            "variables": [
+                                {"name": "stocks", "lower_bound": 0, "upper_bound": 1},
+                                {"name": "bonds", "lower_bound": 0, "upper_bound": 1}
+                            ],
+                            "constraints": [
+                                {"type": "eq", "expression": "x0 + x1 - 1"}
+                            ],
+                            "optimization_type": "nonlinear",
+                            "initial_guess": [0.5, 0.5]
+                        }
+                    },
+                    {
+                        "description": "Multi-objective design optimization",
+                        "data": {
+                            "objective": ["x0**2 + x1**2", "-(x0 + x1)"],
+                            "variables": [
+                                {"name": "design_var1", "lower_bound": -2, "upper_bound": 2},
+                                {"name": "design_var2", "lower_bound": -2, "upper_bound": 2}
+                            ],
+                            "optimization_type": "multi_objective"
+                        }
+                    }
+                ]
             }
         }

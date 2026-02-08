@@ -10,6 +10,11 @@ from .probability import ProbabilityAnalyzer
 from .chaos import ChaosAnalyzer
 from .comparison import ScenarioComparator
 from .vector_analysis import VectorAnalyzer
+from .monte_carlo import MonteCarloSimulator
+from .optimization import Optimizer
+from .causal import CausalAnalyzer
+from .network import NetworkAnalyzer
+from .sensitivity import SensitivityAnalyzer
 
 __all__ = [
     "DynamicsSimulator",
@@ -20,4 +25,9 @@ __all__ = [
     "ChaosAnalyzer",
     "ScenarioComparator",
     "VectorAnalyzer",
+    "MonteCarloSimulator",
+    "Optimizer",
+    "CausalAnalyzer",
+    "NetworkAnalyzer",
+    "SensitivityAnalyzer",
 ]
