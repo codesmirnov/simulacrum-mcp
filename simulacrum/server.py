@@ -17,6 +17,7 @@ from .tools.probability import ProbabilityAnalyzer
 from .tools.chaos import ChaosAnalyzer
 from .tools.comparison import ScenarioComparator
 from .tools.vector_analysis import VectorAnalyzer
+from .tools.format_help import FormatHelpProvider
 from .validation.errors import ValidationError
 
 logger = logging.getLogger(__name__)
@@ -36,6 +37,7 @@ probability_analyzer = ProbabilityAnalyzer()
 chaos_analyzer = ChaosAnalyzer()
 scenario_comparator = ScenarioComparator()
 vector_analyzer = VectorAnalyzer()
+format_help_provider = FormatHelpProvider()
 
 
 def _format_dict_result(result: Dict[str, Any], indent: int = 0) -> str:
@@ -62,7 +64,106 @@ def _format_dict_result(result: Dict[str, Any], indent: int = 0) -> str:
     return "\n".join(lines)
 
 
+def _get_enhanced_error_message(tool_name: str, error: ValidationError) -> str:
+    """
+    Generate enhanced error message with format help and examples.
+
+    Args:
+        tool_name: Name of the tool that failed
+        error: ValidationError that occurred
+
+    Returns:
+        Enhanced error message with format help
+    """
+    error_msg = f"❌ Validation Error in {tool_name}:\n{error.message}\n"
+
+    # Try to get format help for this tool
+    try:
+        format_info = format_help_provider.get_tool_formats(tool_name)
+        if tool_name in format_info:
+            tool_spec = format_info[tool_name]
+
+            error_msg += f"\n📖 Correct Format for {tool_name}:\n"
+            error_msg += f"Description: {tool_spec['description']}\n\n"
+
+            # Add input format info
+            if 'input_format' in tool_spec:
+                input_format = tool_spec['input_format']
+
+                if input_format.get('type') == 'multiple_parameters':
+                    error_msg += "This tool accepts MULTIPLE SEPARATE PARAMETERS:\n"
+                    if 'parameters' in input_format:
+                        for param_name, param_spec in input_format['parameters'].items():
+                            error_msg += f"  • {param_name}: {param_spec.get('description', '')}\n"
+                            if 'default' in param_spec:
+                                error_msg += f"    Default: {param_spec['default']}\n"
+                            if 'item_format' in param_spec:
+                                error_msg += f"    Item format: {_format_dict_result(param_spec['item_format'], 3)}\n"
+                            error_msg += "\n"
+                else:
+                    error_msg += "Required Input Format:\n"
+                    error_msg += _format_dict_result(input_format, 1)
+                    error_msg += "\n"
+
+            # Add examples if available
+            if 'examples' in tool_spec and tool_spec['examples']:
+                error_msg += "💡 Example Usage:\n"
+                for i, example in enumerate(tool_spec['examples'][:2]):  # Show up to 2 examples
+                    error_msg += f"\nExample {i+1}: {example['description']}\n"
+
+                    # Check if example has 'parameters' (for multi-param tools) or 'data' (for single-param tools)
+                    if 'parameters' in example:
+                        error_msg += "Parameters:\n"
+                        for param_name, param_value in example['parameters'].items():
+                            error_msg += f"  {param_name}:\n"
+                            if isinstance(param_value, (list, dict)):
+                                error_msg += _format_dict_result(param_value, 2)
+                            else:
+                                error_msg += f"    {param_value}\n"
+                    elif 'data' in example:
+                        error_msg += "Input data:\n"
+                        error_msg += _format_dict_result(example['data'], 1)
+
+                    error_msg += "\n"
+
+                if len(tool_spec['examples']) > 2:
+                    error_msg += f"... and {len(tool_spec['examples']) - 2} more examples\n"
+
+            error_msg += f"\n🔧 Tip: Use 'get_tool_formats(\"{tool_name}\")' to see complete format specifications.\n"
+
+    except Exception as format_error:
+        error_msg += f"\n⚠️  Could not retrieve format help: {str(format_error)}\n"
+
+    return error_msg
+
+
 # Tool definitions
+@app.tool()
+async def get_tool_formats(tool_name: str = None) -> str:
+    """
+    Get detailed format specifications and examples for simulacrum tools.
+
+    Use this tool to understand the correct input format for any simulacrum tool
+    before using it. This helps avoid validation errors by providing complete
+    examples and field specifications.
+
+    Args:
+        tool_name: Name of specific tool to get formats for, or None for all tools.
+                  Available tools: simulate_dynamics, compare_scenarios, analyze_feedback_loops,
+                  simulate_belief_dynamics, analyze_game_theory_dynamics, analyze_probability,
+                  analyze_chaos, vector_addition, multidimensional_vector_analysis
+
+    Returns:
+        Detailed format specifications with examples and field descriptions
+    """
+    try:
+        formats = format_help_provider.get_tool_formats(tool_name)
+        return f"Format specifications:\n\n{_format_dict_result(formats)}"
+    except Exception as e:
+        logger.error(f"Format help failed: {str(e)}")
+        return f"Error retrieving format help: {str(e)}"
+
+
 @app.tool()
 async def simulate_dynamics(scenario_data: Dict[str, Any]) -> str:
     """
@@ -86,10 +187,10 @@ async def simulate_dynamics(scenario_data: Dict[str, Any]) -> str:
         result = dynamics_simulator.simulate_dynamics(scenario_data)
         return f"Simulation completed successfully.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("simulate_dynamics", e)
     except Exception as e:
         logger.error(f"Simulation failed: {str(e)}")
-        return f"Simulation Error: {str(e)}"
+        return f"Simulation Error: {str(e)}\n\nTip: Use get_tool_formats('simulate_dynamics') for correct input format."
 
 
 @app.tool()
@@ -110,10 +211,10 @@ async def compare_scenarios(scenarios_data: list) -> str:
         result = scenario_comparator.compare_scenarios(scenarios_data)
         return f"Scenario comparison completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("compare_scenarios", e)
     except Exception as e:
         logger.error(f"Comparison failed: {str(e)}")
-        return f"Comparison Error: {str(e)}"
+        return f"Comparison Error: {str(e)}\n\nTip: Use get_tool_formats('compare_scenarios') for correct input format."
 
 
 @app.tool()
@@ -134,10 +235,10 @@ async def analyze_feedback_loops(scenario_data: Dict[str, Any]) -> str:
         result = feedback_analyzer.analyze_feedback_loops(scenario_data)
         return f"Feedback loop analysis completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("analyze_feedback_loops", e)
     except Exception as e:
         logger.error(f"Feedback analysis failed: {str(e)}")
-        return f"Analysis Error: {str(e)}"
+        return f"Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_feedback_loops') for correct input format."
 
 
 @app.tool()
@@ -160,10 +261,10 @@ async def simulate_belief_dynamics(agents_data: list, interactions: list, time_s
         result = belief_dynamics.simulate_belief_dynamics(agents_data, interactions, time_steps)
         return f"Belief dynamics simulation completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("simulate_belief_dynamics", e)
     except Exception as e:
         logger.error(f"Belief simulation failed: {str(e)}")
-        return f"Simulation Error: {str(e)}"
+        return f"Simulation Error: {str(e)}\n\nTip: Use get_tool_formats('simulate_belief_dynamics') for correct input format."
 
 
 @app.tool()
@@ -184,10 +285,10 @@ async def analyze_game_theory_dynamics(game_definition: Dict[str, Any]) -> str:
         result = game_theory_dynamics.analyze_game_theory_dynamics(game_definition)
         return f"Game theory analysis completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("analyze_game_theory_dynamics", e)
     except Exception as e:
         logger.error(f"Game theory analysis failed: {str(e)}")
-        return f"Analysis Error: {str(e)}"
+        return f"Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_game_theory_dynamics') for correct input format."
 
 
 @app.tool()
@@ -208,10 +309,10 @@ async def analyze_probability(analysis_request: Dict[str, Any]) -> str:
         result = probability_analyzer.analyze_probability(analysis_request)
         return f"Probability analysis completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("analyze_probability", e)
     except Exception as e:
         logger.error(f"Probability analysis failed: {str(e)}")
-        return f"Analysis Error: {str(e)}"
+        return f"Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_probability') for correct input format."
 
 
 @app.tool()
@@ -232,10 +333,10 @@ async def analyze_chaos(time_series_data: Dict[str, Any]) -> str:
         result = chaos_analyzer.analyze_chaos(time_series_data)
         return f"Chaos analysis completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("analyze_chaos", e)
     except Exception as e:
         logger.error(f"Chaos analysis failed: {str(e)}")
-        return f"Analysis Error: {str(e)}"
+        return f"Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('analyze_chaos') for correct input format."
 
 
 @app.tool()
@@ -260,10 +361,10 @@ async def vector_addition(vectors: list, strengths: list, axis_names: Dict[str, 
         result = vector_analyzer.vector_addition(vectors, strengths, axis_names, normalize)
         return f"Vector addition completed successfully.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("vector_addition", e)
     except Exception as e:
         logger.error(f"Vector addition failed: {str(e)}")
-        return f"Vector Addition Error: {str(e)}"
+        return f"Vector Addition Error: {str(e)}\n\nTip: Use get_tool_formats('vector_addition') for correct input format."
 
 
 @app.tool()
@@ -288,10 +389,10 @@ async def multidimensional_vector_analysis(vectors: list, strengths: list, norma
         result = vector_analyzer.multidimensional_vector_analysis(vectors, strengths, normalize, top_dimensions, projection_axes)
         return f"Multidimensional vector analysis completed.\n\n{_format_dict_result(result)}"
     except ValidationError as e:
-        return f"Validation Error: {e.message}\nDetails: {e.details}"
+        return _get_enhanced_error_message("multidimensional_vector_analysis", e)
     except Exception as e:
         logger.error(f"Multidimensional analysis failed: {str(e)}")
-        return f"Multidimensional Analysis Error: {str(e)}"
+        return f"Multidimensional Analysis Error: {str(e)}\n\nTip: Use get_tool_formats('multidimensional_vector_analysis') for correct input format."
 
 
 if __name__ == "__main__":
