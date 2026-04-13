@@ -54,7 +54,7 @@ dev = [
     "black>=22.0.0",
     "isort>=5.10.0",
     "mypy>=1.0.0",
-    "flake8>=4.0.0",
+    "flake8>=7.3.0",
     "hypothesis>=6.0.0",
 ]
 docs = [
